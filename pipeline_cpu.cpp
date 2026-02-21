@@ -101,7 +101,6 @@ void pipeline_instruction_fetch_read_stage(
 		word_t &pc
 ){
 	#ifndef __SYNTHESIS__
-	// 預先計算下一拍的 PC 預測值，方便 Debug 觀察
 	unsigned int next_pc_val = (unsigned int)pc;
 	const char* stage_status = "";
 
@@ -118,7 +117,6 @@ void pipeline_instruction_fetch_read_stage(
 		next_pc_val = (unsigned int)pc + 4;
 	}
 
-	// 保持原風格，但加入 Instruction 與更詳細的狀態指示
 	printf("[IFR] PC: 0x%08x | Inst: 0x%08x | Next_PC: 0x%08x %s%s\n",
 			(unsigned int)pc,
 			(unsigned int)inst_mem[pc >> 2],
@@ -174,7 +172,6 @@ void pipeline_instruction_fetch_stage(
 	if_j_addr_ext(1, 0) = 0;
 
 	#ifndef __SYNTHESIS__
-	// 判斷當前 if_id 暫存器的動作狀態
 	const char* action = "";
 	if (id_branch_taken) {
 		action = "[FLUSH]";
@@ -184,7 +181,6 @@ void pipeline_instruction_fetch_stage(
 		action = "[UPDATE]";
 	}
 
-	// 保持 [IF ] 風格，並加入 J_Addr 以便追蹤 Jump 邏輯是否正確
 	printf("[IF ] %-8s | Inst: 0x%08x | PC_Next: 0x%08x | J_Addr: 0x%08x\n",
 			action,
 			(unsigned int)if_id.inst.binary,
@@ -269,16 +265,13 @@ void pipeline_instruction_decode_stage(
 
 
 	#ifndef __SYNTHESIS__
-	// 判斷資料來源（用於 Debug 轉發邏輯）
 	const char* rs_src = (forwarding_ctrl.forward_c == 0b01) ? "MEM_FWD" : (forwarding_ctrl.forward_c == 0b10 ? "WB_FWD " : "REGFILE");
 	const char* rt_src = (forwarding_ctrl.forward_d == 0b01) ? "MEM_FWD" : (forwarding_ctrl.forward_d == 0b10 ? "WB_FWD " : "REGFILE");
 
-	// 1. 第一行：顯示暫存器地址、值以及資料來源
 	printf("[ID ] RS[%2d]: 0x%08x (%7s) | RT[%2d]: 0x%08x (%7s)\n",
 			(int)rs, (unsigned int)rs_data, rs_src,
 			(int)rt, (unsigned int)rt_data, rt_src);
 
-	// 2. 第二行：顯示分支狀態與目標位址 (如果是分支指令)
 	if (ctrl.branch) {
 		printf("[ID ] BRANCH: %s | Target: 0x%08x | ImmExt: 0x%08x %s\n",
 				id_branch_taken ? "TAKEN" : "NOT TAKEN",
@@ -287,7 +280,6 @@ void pipeline_instruction_decode_stage(
 				hazard_detection_ctrl.id_branch_stall ? "(STALL)" : "");
 	}
 
-	// 3. 第三行：顯示控制訊號與 Stall 狀態
 	if (hazard_detection_ctrl.id_ex_stall) {
 		printf("[ID ] STATUS: [ BUBBLE/STALL INJECTED ]\n");
 	} else {
@@ -365,23 +357,18 @@ void pipeline_execute_stage(
 
 
 	#ifndef __SYNTHESIS__
-	// 定義轉發來源標籤
 	const char* fwd_a_str[] = {"ID/EX", "MEMR ", "MEM  ", "WB   "};
 	const char* fwd_b_str[] = {"ID/EX", "MEMR ", "MEM  ", "WB   "};
 
-	// 第一行：顯示轉發後的原始數據來源 (src_a, src_b)
 	printf("[EX ] FwdA:%s(0x%08x) | FwdB:%s(0x%08x)\n",
 			fwd_a_str[forwarding_ctrl.forward_a], (unsigned int)src_a,
 			fwd_b_str[forwarding_ctrl.forward_b], (unsigned int)src_b);
 
-	// 第二行：顯示最終進入 ALU 的運算元與結果
-	// 標註如果是 Shift (S) 或是 Immediate (I)
 	printf("[EX ] ALU In1:0x%08x%s | In2:0x%08x%s -> Res:0x%08x | Zero:%d\n",
 			(unsigned int)src_1, alu_ctrl.is_shift ? "[S]" : "   ",
 			(unsigned int)src_2, id_ex.ex_ctrl.alu_src ? "[I]" : "   ",
 			(unsigned int)alu_result, (int)Zero);
 
-	// 第三行：顯示寫回目標
 	if (id_ex.wb_ctrl.reg_write) {
 		printf("[EX ] Dest Reg: $%d\n", (int)reg_dest);
 	}
